@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "AgendaWeb API",
+    "description": "Pruebas de la API de AgendaWeb. Ejecutar en orden: primero los inicios de sesión (guardan los tokens) y luego el flujo de citas. Cambie la variable 'fecha' por un día hábil futuro.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "fecha", "value": "2027-01-04" },
+    { "key": "tokenCliente", "value": "" },
+    { "key": "tokenAdmin", "value": "" },
+    { "key": "idCita", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "Registrar cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/registro",
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cliente Postman\",\n  \"correo\": \"postman{{$timestamp}}@agendaweb.com\",\n  \"contrasena\": \"Clave1234\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"] } }]
+        },
+        {
+          "name": "Login cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"cliente@agendaweb.com\",\n  \"contrasena\": \"Cliente1234\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenCliente', pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"admin@agendaweb.com\",\n  \"contrasena\": \"Admin1234\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "Login inválido (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"cliente@agendaweb.com\",\n  \"contrasena\": \"incorrecta1\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo y disponibilidad",
+      "item": [
+        { "name": "Servicios activos", "request": { "method": "GET", "url": "{{baseUrl}}/servicios" } },
+        { "name": "Prestadores activos", "request": { "method": "GET", "url": "{{baseUrl}}/prestadores" } },
+        {
+          "name": "Disponibilidad (servicio 1)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/disponibilidad?idServicio=1&fecha={{fecha}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Hay franjas', () => pm.expect(pm.response.json().length).to.be.above(0));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. Citas del cliente",
+      "item": [
+        {
+          "name": "Crear cita 08:00",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }
+            ],
+            "url": "{{baseUrl}}/citas",
+            "body": { "mode": "raw", "raw": "{\n  \"idServicio\": 1,\n  \"idPrestador\": 1,\n  \"fecha\": \"{{fecha}}\",\n  \"horaInicio\": \"08:00\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('idCita', pm.response.json().id);"
+          ] } }]
+        },
+        {
+          "name": "Crear cita solapada (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }
+            ],
+            "url": "{{baseUrl}}/citas",
+            "body": { "mode": "raw", "raw": "{\n  \"idServicio\": 1,\n  \"idPrestador\": 1,\n  \"fecha\": \"{{fecha}}\",\n  \"horaInicio\": \"08:15\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }]
+        },
+        {
+          "name": "Mis citas",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente}}" }], "url": "{{baseUrl}}/citas/mias" }
+        },
+        {
+          "name": "Reprogramar a 09:00",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }
+            ],
+            "url": "{{baseUrl}}/citas/{{idCita}}/reprogramar",
+            "body": { "mode": "raw", "raw": "{\n  \"fecha\": \"{{fecha}}\",\n  \"horaInicio\": \"09:00\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Cliente a ruta admin (403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente}}" }], "url": "{{baseUrl}}/admin/citas" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. Administración",
+      "item": [
+        {
+          "name": "Agenda general filtrada",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/admin/citas?desde={{fecha}}&hasta={{fecha}}" }
+        },
+        {
+          "name": "Completar sin confirmar (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }
+            ],
+            "url": "{{baseUrl}}/admin/citas/{{idCita}}/estado",
+            "body": { "mode": "raw", "raw": "{ \"estado\": \"COMPLETADA\" }" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "Confirmar cita",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }
+            ],
+            "url": "{{baseUrl}}/admin/citas/{{idCita}}/estado",
+            "body": { "mode": "raw", "raw": "{ \"estado\": \"CONFIRMADA\" }" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Historial de la cita",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/citas/{{idCita}}/historial" }
+        },
+        {
+          "name": "Cancelar cita (cliente)",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente}}" }], "url": "{{baseUrl}}/citas/{{idCita}}/cancelar" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('CANCELADA', () => pm.expect(pm.response.json().estado).to.eql('CANCELADA'));"] } }]
+        }
+      ]
+    }
+  ]
+}

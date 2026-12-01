@@ -1,0 +1,20 @@
+# Backend
+backend/target/
+backend/data/
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE y sistema
+.idea/
+*.iml
+.vscode/*
+!frontend/.vscode/
+.DS_Store
+Thumbs.db
+
+# Variables locales
+.env

@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agendaweb
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/agendaweb}
+    username: ${DB_USER:agendaweb}
+    password: ${DB_PASSWORD:agendaweb}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Bogota
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: America/Bogota
+
+agendaweb:
+  jwt:
+    secreto: ${JWT_SECRET:cambie-este-secreto-de-desarrollo-por-uno-largo-y-aleatorio-123456}
+    minutos-expiracion: 480
+  cors:
+    origenes: ${CORS_ORIGINS:http://localhost:4200}
+  zona-horaria: America/Bogota
+  intervalo-minutos: 30
+  datos-iniciales: true
+
+logging:
+  level:
+    com.agendaweb: INFO

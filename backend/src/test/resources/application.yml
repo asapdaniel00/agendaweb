@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:agendaweb-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  flyway:
+    enabled: false
+
+agendaweb:
+  jwt:
+    secreto: secreto-de-pruebas-suficientemente-largo-para-hmac-sha256-0123456789
+    minutos-expiracion: 60
+  cors:
+    origenes: http://localhost:4200
+  zona-horaria: America/Bogota
+  intervalo-minutos: 30
+  datos-iniciales: false
